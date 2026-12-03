@@ -39,7 +39,8 @@ Copy this list into a new [Tester feedback](../../issues/new?template=tester_fee
 - [ ] I opened a `.mid` file and a sheet appeared
 - [ ] Changing the difficulty changed the sheet and the stats line
 - [ ] *Copy sheet* then pasting gave one long line
-- [ ] *Play preview* played the song and lit up keys
+- [ ] *Play preview* played the song, lit up keys on the piano and keyboard, and highlighted the current token in the sheet
+- [ ] Clicking a token in the sheet started the preview from there
 - [ ] The sheet matched my own layout after I changed a key (the sheet updates when the layout changes)
 - [ ] I could actually play a piece from the sheet in Roblox
 

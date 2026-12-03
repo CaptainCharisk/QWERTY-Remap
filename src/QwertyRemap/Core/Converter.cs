@@ -196,41 +196,68 @@ public sealed class Converter
 
     public string Notation(MidiSong song, ConvertResult r, ConvertOptions o)
     {
+        var sep = o.Style == NotationStyle.Standard ? " " : "";
+        return string.Join(sep, Tokens(song, r, o).Select(t => t.Text));
+    }
+
+    /// <summary>The sheet as clickable tokens. Kind: Note (a note/chord), Slot (empty slot "-"), Bar ("|").</summary>
+    public List<SheetToken> Tokens(MidiSong song, ConvertResult r, ConvertOptions o)
+    {
+        var list = new List<SheetToken>();
         var g = r.Groups;
-        if (g.Count == 0) return "";
-        var sb = new StringBuilder();
+        if (g.Count == 0) return list;
         if (o.Style == NotationStyle.Standard)
         {
             int? prevBar = null;
-            foreach (var grp in g)
+            for (int i = 0; i < g.Count; i++)
             {
+                var grp = g[i];
                 int bar = song.BarOf(grp.Tick);
-                if (sb.Length > 0) sb.Append(' ');
-                if (o.BarLines && prevBar != null && bar != prevBar) sb.Append("| ");
-                sb.Append(GroupText(grp.Notes, o.NoteNames));
+                if (o.BarLines && prevBar != null && bar != prevBar) list.Add(new SheetToken("|", TokenKind.Bar));
+                list.Add(new SheetToken(GroupText(grp.Notes, o.NoteNames), TokenKind.Note) { Group = i, LastGroup = i, Grade = grp.Grade, Span = grp.Span, Notes = grp.Notes });
                 prevBar = bar;
             }
-            return sb.ToString();
+            return list;
         }
         double q = song.Division / 4.0;
-        var bySlot = new SortedDictionary<long, (List<int> Notes, long End)>();
-        foreach (var grp in g)
+        var bySlot = new SortedDictionary<long, (List<int> Notes, long End, int First, int Last)>();
+        for (int i = 0; i < g.Count; i++)
         {
+            var grp = g[i];
             long sl = (long)Math.Round(grp.Tick / q);
-            if (bySlot.TryGetValue(sl, out var e)) bySlot[sl] = (e.Notes.Union(grp.Notes).OrderBy(x => x).ToList(), Math.Max(e.End, grp.EndTick));
-            else bySlot[sl] = (grp.Notes.ToList(), grp.EndTick);
+            if (bySlot.TryGetValue(sl, out var e)) bySlot[sl] = (e.Notes.Union(grp.Notes).OrderBy(x => x).ToList(), Math.Max(e.End, grp.EndTick), e.First, i);
+            else bySlot[sl] = (grp.Notes.ToList(), grp.EndTick, i, i);
         }
         long s0 = bySlot.Keys.First(), sN = bySlot.Keys.Last();
         int? pb = null;
         for (long sl = s0; sl <= sN; sl++)
         {
             int bar = song.BarOf((long)(sl * q));
-            if (o.BarLines && pb != null && bar != pb) sb.Append('|');
+            if (o.BarLines && pb != null && bar != pb) list.Add(new SheetToken("|", TokenKind.Bar));
             pb = bar;
-            sb.Append(bySlot.TryGetValue(sl, out var e) ? GroupText(e.Notes, o.NoteNames) : "-");
+            if (bySlot.TryGetValue(sl, out var e))
+            {
+                double sp = e.Notes.Count >= 2 ? ChordSpan(e.Notes) : 0;
+                list.Add(new SheetToken(GroupText(e.Notes, o.NoteNames), TokenKind.Note) { Group = e.First, LastGroup = e.Last, Grade = e.Notes.Count >= 2 ? GradeOf(sp) : 0, Span = sp, Notes = e.Notes });
+            }
+            else list.Add(new SheetToken("-", TokenKind.Slot));
         }
         long hold = Math.Max(0, Math.Min(16, (long)Math.Round(bySlot[sN].End / q) - sN - 1));
-        sb.Append('-', (int)hold);
-        return sb.ToString();
+        for (long h = 0; h < hold; h++) list.Add(new SheetToken("-", TokenKind.Slot));
+        return list;
     }
+}
+
+public enum TokenKind { Note, Slot, Bar }
+
+public sealed class SheetToken
+{
+    public SheetToken(string text, TokenKind kind) { Text = text; Kind = kind; }
+    public string Text { get; }
+    public TokenKind Kind { get; }
+    public int Group { get; init; } = -1;        // first SheetGroup this token plays
+    public int LastGroup { get; init; } = -1;
+    public int Grade { get; init; }              // 0 ok, 1 strained, 2 impossible
+    public double Span { get; init; }
+    public List<int> Notes { get; init; } = new();
 }

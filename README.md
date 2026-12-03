@@ -35,7 +35,7 @@ No administrator rights are needed. (If Roblox is run as administrator, run QWER
 | 1 | **Start / Stop** button. While running it says **Stop**. |
 | 2 | Status. Green *RUNNING* means the keyboard is remapped. |
 | 3 | *Disable every other key while running* — keeps stray keys (Enter, Windows key, letters) from typing into Roblox chat. Leave it on. |
-| 4 | The keyboard picture. Each tile shows **the note** (big) and the **key name** (small). Dark tiles are sharps/flats. Tiles light up green when you press them. |
+| 4 | Two pictures that light up green as you play: the **piano** (A0–C8, with the key you press written on each piano key) and the **keyboard** (each key shows its note). Dark tiles/keys are sharps. |
 
 ![Running](docs/images/4-running.png)
 
@@ -55,9 +55,10 @@ Open the **Layout** tab.
 |---|---|
 | 1 | Choose a saved layout. **EK398 (default)** is built in and cannot be overwritten — use *Save as…* to make your own copy. |
 | 2 | **Save / Save as / Delete / Import / Export / Reset.** Export writes a small `.json` you can send to a friend; Import loads one. |
-| 3 | The keyboard. Click a key to jump to the note on it. Pale keys (Shift, Ctrl, Alt, Win) cannot be used. |
-| 4 | The 88 notes. *Your key* is the key you press; *Roblox key* is what the app sends to Roblox for that note. |
-| 5 | **Assign key** — select a note in the list, click Assign key, then press the physical key you want. If that key already played another note, the two notes **swap**, so you never end up with a duplicate. **Clear** removes a note's key. |
+| 3 | The **piano**, laid out like the real thing. Each piano key shows the computer key mapped to it. Click a piano key to select that note. |
+| 4 | The keyboard. Click a key to jump to the note on it. Pale keys (Shift, Ctrl, Alt, Win) cannot be used. |
+| 5 | The 88 notes. *Your key* is the key you press; *Roblox key* is what the app sends to Roblox for that note. |
+| 6 | **Assign key** — select a note (in the list or on the piano), click Assign key, then press the physical key you want. If that key already played another note, the two notes **swap**, so you never end up with a duplicate. **Clear** removes a note's key. |
 
 Your layouts are saved in `%AppData%\QWERTY-Remap`.
 
@@ -79,7 +80,8 @@ Open the **MIDI converter** tab. The sheet uses the keys **of the layout you hav
    5. Full — every note, even if impossible
 4. **Transpose** shifts the song in semitones; **Auto** picks a shift that fits the 88 notes. **Notation** and **Show** change how the sheet is written (see below). **Bar lines** adds `|`.
 5. The line under the options shows how many notes were kept, how many chords are *strained* or *impossible*, and a difficulty score.
-6. **Copy sheet** copies the whole sheet as a single line. **Save .txt** saves it. **Play preview** plays the song through the Windows MIDI synth and lights up the keys in the picture so you can learn it.
+6. **Copy sheet** copies the whole sheet as a single line. **Save .txt** saves it.
+7. **Play preview** plays the song through the Windows MIDI synth at the chosen **Speed**. The sheet works as a guide: the **current token is highlighted green** and scrolls into view, the piano and keyboard pictures light up the keys to press, **amber** tokens are strained chords and **red** ones are impossible. **Click any token** to start from there.
 
 ### How to read the sheet
 
@@ -128,7 +130,7 @@ Single-file release build (what GitHub Actions does):
 dotnet publish src/QwertyRemap/QwertyRemap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-To publish a release: push a tag such as `v0.1.0`; the workflow in `.github/workflows/build.yml` builds the exe and attaches `QWERTY-Remap-win-x64.zip` to a GitHub Release.
+To publish a release: push a tag such as `v0.1.1` (keep it equal to `<Version>` in the csproj); the workflow in `.github/workflows/build.yml` builds the exe and attaches `QWERTY-Remap-win-x64.zip` to a GitHub Release.
 
 ## How it works
 

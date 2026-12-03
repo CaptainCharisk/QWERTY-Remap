@@ -7,6 +7,8 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -50,11 +52,23 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(8) };
     private readonly Stopwatch _clock = new();
     private int _nextGroup;
+    private double _offset, _speed = 1;
+    private List<SheetToken> _tokens = new();
+    private int[] _groupToken = Array.Empty<int>();
+    private readonly Dictionary<int, Run> _tokenRuns = new();
+    private Run? _curRun;
+    private static readonly Brush CurBg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x3D, 0xDC, 0x84));
+    private static readonly Brush WarnFg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xC9, 0x86, 0x00));
+    private static readonly Brush BadFg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xD3, 0x33, 0x33));
+    private static readonly Brush BarFg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1F, 0x6F, 0xD0));
+    private static readonly Brush SlotFg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xAA, 0xAA, 0xAA));
     private readonly List<(double Until, int Note)> _lit = new();
 
     public MainWindow()
     {
         InitializeComponent();
+        var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        if (ver != null) Title = $"QWERTY-Remap v{ver.Major}.{ver.Minor}.{ver.Build}";
         _engine = new PianoEngine(a => Dispatcher.BeginInvoke(a));
         _engine.NoteChanged += OnNoteChanged;
         _engine.StopRequested += () => { if (_engine.Running) StopPlaying(); };
@@ -63,6 +77,7 @@ public partial class MainWindow : Window
         TrackList.ItemsSource = _tracks;
         for (int m = Layout.LowNote; m <= Layout.HighNote; m++) _rows.Add(new NoteRow { Midi = m });
         EditKeys.KeyClicked += OnEditKeyClicked;
+        EditPiano.NoteClicked += OnPianoNoteClicked;
         _timer.Tick += PreviewTick;
 
         BlockCheck.IsChecked = _settings.BlockOtherKeys;
@@ -114,7 +129,7 @@ public partial class MainWindow : Window
             _engine.Start(_layout);
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "QWERTY-Remap", MessageBoxButton.OK, MessageBoxImage.Error); return; }
-        PlayKeys.ClearPressed();
+        PlayKeys.ClearPressed(); PlayPiano.ClearPressed();
         StartBtn.Content = "Stop";
         UpdateStatus();
     }
@@ -123,7 +138,7 @@ public partial class MainWindow : Window
     {
         _engine.Stop();
         StartBtn.Content = "Start";
-        PlayKeys.ClearPressed();
+        PlayKeys.ClearPressed(); PlayPiano.ClearPressed();
         UpdateStatus();
     }
 
@@ -141,6 +156,7 @@ public partial class MainWindow : Window
     private void OnNoteChanged(int note, string keyId, bool down)
     {
         PlayKeys.SetPressed(keyId, down);
+        PlayPiano.SetPressed(note, down);
         if (down) LastNoteText.Text = $"{Piano.Name(note)} (MIDI {note})   ->   Roblox: {RobloxMap.Describe(note)}";
     }
 
@@ -193,6 +209,7 @@ public partial class MainWindow : Window
         EditKeys.SetLayout(_layout);
         PlayKeys.SetLayout(_layout);
         PreviewKeys.SetLayout(_layout);
+        EditPiano.SetLayout(_layout); PlayPiano.SetLayout(_layout); PreviewPiano.SetLayout(_layout);
         int missing = 88 - map.Count;
         LayoutInfo.Text = missing == 0 ? $"All 88 notes have a key.   Layout: {_layout.Name}{(_dirty ? "  (unsaved)" : "")}"
                                        : $"{missing} note(s) have no key yet.   Layout: {_layout.Name}{(_dirty ? "  (unsaved)" : "")}";
@@ -276,6 +293,7 @@ public partial class MainWindow : Window
     {
         if (NotesList.SelectedItem is NoteRow r && _layout.Notes.TryGetValue(r.Midi, out var k)) EditKeys.Selected = k;
         else EditKeys.Selected = null;
+        EditPiano.Selected = (NotesList.SelectedItem as NoteRow)?.Midi;
     }
 
     private void OnEditKeyClicked(string keyId)
@@ -289,6 +307,14 @@ public partial class MainWindow : Window
             AssignMsg.Text = $"{KeyTable.LabelOf(keyId)} plays {Piano.Name(n)}.";
         }
         else { NotesList.SelectedItem = null; EditKeys.Selected = keyId; AssignMsg.Text = $"{KeyTable.LabelOf(keyId)} has no note. Select a note and use 'Assign key' to put one here."; }
+    }
+
+    private void OnPianoNoteClicked(int note)
+    {
+        if (_capturing) return;
+        var row = _rows.First(r => r.Midi == note);
+        NotesList.SelectedItem = row; NotesList.ScrollIntoView(row);
+        AssignMsg.Text = _layout.Notes.TryGetValue(note, out var k) ? $"{Piano.Name(note)} is on {KeyTable.LabelOf(k)}." : $"{Piano.Name(note)} has no key yet - click 'Assign key'.";
     }
 
     private void Assign_Click(object sender, RoutedEventArgs e)
@@ -384,7 +410,8 @@ public partial class MainWindow : Window
         var conv = new Converter(_layout);
         _result = conv.Convert(_song, o);
         _sheet = conv.Notation(_song, _result, o);
-        SheetBox.Text = _sheet;
+        _tokens = conv.Tokens(_song, _result, o);
+        RenderSheet(o.Style == NotationStyle.Standard);
         var s = _result.Stats;
         var dur = TimeSpan.FromSeconds(s.Duration);
         double ch = Math.Max(s.Chords, 1);
@@ -406,14 +433,68 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) == true) File.WriteAllText(dlg.FileName, _sheet + Environment.NewLine);
     }
 
+    // ---- sheet tokens ---------------------------------------------------------------------------------
+    private void RenderSheet(bool spaced)
+    {
+        var para = new Paragraph();
+        _tokenRuns.Clear(); _curRun = null;
+        _groupToken = new int[_result?.Groups.Count ?? 0];
+        var slots = new System.Text.StringBuilder();
+        void FlushSlots() { if (slots.Length > 0) { para.Inlines.Add(new Run(slots.ToString()) { Foreground = SlotFg }); slots.Clear(); } }
+        for (int i = 0; i < _tokens.Count; i++)
+        {
+            var t = _tokens[i];
+            if (t.Kind == TokenKind.Slot) { slots.Append(t.Text); continue; }
+            FlushSlots();
+            if (t.Kind == TokenKind.Bar) { para.Inlines.Add(new Run(spaced ? " | " : "|") { Foreground = BarFg, FontWeight = FontWeights.Bold }); continue; }
+            var run = new Run(t.Text) { Tag = i };
+            if (t.Grade == 2) run.Foreground = BadFg; else if (t.Grade == 1) run.Foreground = WarnFg;
+            run.ToolTip = string.Join(" ", t.Notes.Select(Piano.Name)) + (t.Notes.Count > 1 ? $"   reach {t.Span:0.0}" : "");
+            _tokenRuns[i] = run;
+            para.Inlines.Add(run);
+            if (spaced) para.Inlines.Add(new Run(" "));
+            for (int g = Math.Max(0, t.Group); g <= t.LastGroup && g < _groupToken.Length; g++) _groupToken[g] = i;
+        }
+        FlushSlots();
+        SheetView.Document.Blocks.Clear();
+        SheetView.Document.Blocks.Add(para);
+    }
+
+    private void SetCurrent(int group)
+    {
+        if (_curRun != null) _curRun.Background = null;
+        _curRun = null;
+        if (group < 0 || group >= _groupToken.Length) return;
+        if (_tokenRuns.TryGetValue(_groupToken[group], out var run))
+        {
+            run.Background = CurBg; _curRun = run;
+            run.BringIntoView();
+        }
+    }
+
+    private void SheetView_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (!SheetView.Selection.IsEmpty) return;
+        var pos = SheetView.GetPositionFromPoint(e.GetPosition(SheetView), false);
+        if (pos?.Parent is Run r && r.Tag is int ti && _tokens[ti].Group >= 0) StartPreview(_tokens[ti].Group);
+    }
+
     // ---- preview (Windows MIDI synth + key highlighting) ------------------------------------------------
     private void Preview_Click(object sender, RoutedEventArgs e)
     {
         if (_timer.IsEnabled) { StopPreview(); return; }
+        StartPreview(0);
+    }
+
+    private void StartPreview(int fromGroup)
+    {
         if (_result == null || _result.Groups.Count == 0) return;
         if (_engine.Running) StopPlaying();
+        StopPreview();
         if (!_midi.Open()) { MessageBox.Show(this, "No MIDI output device is available - the keys will still light up."); }
-        _nextGroup = 0; _lit.Clear();
+        _speed = SpeedBox.SelectedItem is ComboBoxItem it && double.TryParse(((string)it.Content).TrimEnd('%'), out var pct) ? pct / 100 : 1;
+        _nextGroup = Math.Clamp(fromGroup, 0, _result.Groups.Count - 1); _lit.Clear();
+        _offset = _result.Groups[_nextGroup].Sec - 0.4;
         _clock.Restart(); _timer.Start();
         PreviewBtn.Content = "Stop preview";
     }
@@ -421,21 +502,30 @@ public partial class MainWindow : Window
     private void StopPreview()
     {
         if (!_timer.IsEnabled && _lit.Count == 0) return;
-        _timer.Stop(); _midi.AllOff(); _lit.Clear(); PreviewKeys.ClearPressed();
+        _timer.Stop(); _midi.AllOff(); _lit.Clear(); PreviewKeys.ClearPressed(); PreviewPiano.ClearPressed();
+        SetCurrent(-1);
         PreviewBtn.Content = "Play preview";
+    }
+
+    private void SetLit(int n, bool on)
+    {
+        PreviewPiano.SetPressed(n, on);
+        if (_layout.Notes.TryGetValue(n, out var key)) PreviewKeys.SetPressed(key, on);
     }
 
     private void PreviewTick(object? sender, EventArgs e)
     {
         if (_result == null) { StopPreview(); return; }
-        double t = _clock.Elapsed.TotalSeconds + _result.Groups[0].Sec - 0.4;
+        double t = _offset + _clock.Elapsed.TotalSeconds * _speed;
         var g = _result.Groups;
         while (_nextGroup < g.Count && g[_nextGroup].Sec <= t)
         {
-            var grp = g[_nextGroup++];
+            int gi = _nextGroup++;
+            var grp = g[gi];
+            SetCurrent(gi);
             foreach (int n in grp.Notes)
             {
-                if (_layout.Notes.TryGetValue(n, out var key)) PreviewKeys.SetPressed(key, true);
+                SetLit(n, true);
                 _midi.NoteOn(n);
                 _lit.Add((grp.Sec + Math.Max(0.12, Math.Min(grp.Duration, 1.5)), n));
             }
@@ -445,7 +535,7 @@ public partial class MainWindow : Window
             if (_lit[i].Until > t) continue;
             int n = _lit[i].Note; _lit.RemoveAt(i);
             _midi.NoteOff(n);
-            if (!_lit.Any(l => l.Note == n) && _layout.Notes.TryGetValue(n, out var key)) PreviewKeys.SetPressed(key, false);
+            if (!_lit.Any(l => l.Note == n)) SetLit(n, false);
         }
         if (_nextGroup >= g.Count && _lit.Count == 0) StopPreview();
     }
