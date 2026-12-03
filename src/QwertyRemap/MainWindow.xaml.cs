@@ -411,7 +411,7 @@ public partial class MainWindow : Window
         _result = conv.Convert(_song, o);
         _sheet = conv.Notation(_song, _result, o);
         _tokens = conv.Tokens(_song, _result, o);
-        RenderSheet(o.Style == NotationStyle.Standard);
+        RenderSheet();
         var s = _result.Stats;
         var dur = TimeSpan.FromSeconds(s.Duration);
         double ch = Math.Max(s.Chords, 1);
@@ -434,7 +434,7 @@ public partial class MainWindow : Window
     }
 
     // ---- sheet tokens ---------------------------------------------------------------------------------
-    private void RenderSheet(bool spaced)
+    private void RenderSheet()
     {
         var para = new Paragraph();
         _tokenRuns.Clear(); _curRun = null;
@@ -444,15 +444,15 @@ public partial class MainWindow : Window
         for (int i = 0; i < _tokens.Count; i++)
         {
             var t = _tokens[i];
-            if (t.Kind == TokenKind.Slot) { slots.Append(t.Text); continue; }
+            if (t.Kind == TokenKind.Slot) { slots.Append(t.Text).Append(' '); continue; }
             FlushSlots();
-            if (t.Kind == TokenKind.Bar) { para.Inlines.Add(new Run(spaced ? " | " : "|") { Foreground = BarFg, FontWeight = FontWeights.Bold }); continue; }
+            if (t.Kind == TokenKind.Bar) { para.Inlines.Add(new Run("| ") { Foreground = BarFg, FontWeight = FontWeights.Bold }); continue; }
             var run = new Run(t.Text) { Tag = i };
             if (t.Grade == 2) run.Foreground = BadFg; else if (t.Grade == 1) run.Foreground = WarnFg;
             run.ToolTip = string.Join(" ", t.Notes.Select(Piano.Name)) + (t.Notes.Count > 1 ? $"   reach {t.Span:0.0}" : "");
             _tokenRuns[i] = run;
             para.Inlines.Add(run);
-            if (spaced) para.Inlines.Add(new Run(" "));
+            para.Inlines.Add(new Run(" "));
             for (int g = Math.Max(0, t.Group); g <= t.LastGroup && g < _groupToken.Length; g++) _groupToken[g] = i;
         }
         FlushSlots();

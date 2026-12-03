@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.1.4
+- MIDI converter: every note, chord and empty slot is now separated by one space, in the sheet view, in *Copy sheet* and in the saved .txt (both notation styles).
+
 ## v0.1.3
 - MIDI converter preview now uses the same piano sound as the web converter (a small built-in synth) instead of the Windows MIDI synth. Every note is its own voice, so repeated notes (i-i-i, .-.-.) no longer cut each other off.
 

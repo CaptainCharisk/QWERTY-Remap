@@ -9,7 +9,7 @@
     <AssemblyName>QWERTY-Remap</AssemblyName>
     <RootNamespace>QwertyRemap</RootNamespace>
     <ApplicationIcon></ApplicationIcon>
-    <Version>0.1.3</Version>
+    <Version>0.1.4</Version>
     <Product>QWERTY-Remap</Product>
     <Description>Play the Roblox virtual piano from any keyboard with your own key layout.</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

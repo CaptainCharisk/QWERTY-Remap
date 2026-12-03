@@ -91,7 +91,7 @@ Open the **MIDI converter** tab. The sheet uses the keys **of the layout you hav
 ### How to read the sheet
 
 - One token = one note you press. `[ad]` = a chord: press those keys together.
-- **Extended** notation: every slot is one 16th note (4 per beat). A `-` is an empty slot (a rest or a held note). So `a---a-` is two `a` presses with rests between.
+- **Extended** notation: every slot is one 16th note (4 per beat). A `-` is an empty slot (a rest or a held note). So `a - - - a -` is two `a` presses with rests between. Every note, chord and `-` is separated by one space.
 - **Standard** notation: notes separated by spaces, no timing slots.
 - A key with a longer name is written in braces: `{Enter}`, `{N7}` (numpad 7), `{Bksp}`. Characters that are also notation symbols (`[ ] - | { }`) are written in braces too.
 
@@ -135,7 +135,7 @@ Single-file release build (what GitHub Actions does):
 dotnet publish src/QwertyRemap/QwertyRemap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-To publish a release: push a tag such as `v0.1.3` (keep it equal to `<Version>` in the csproj); the workflow in `.github/workflows/build.yml` builds the exe and attaches `QWERTY-Remap-win-x64.zip` to a GitHub Release.
+To publish a release: push a tag such as `v0.1.4` (keep it equal to `<Version>` in the csproj); the workflow in `.github/workflows/build.yml` builds the exe and attaches `QWERTY-Remap-win-x64.zip` to a GitHub Release.
 
 ## How it works
 

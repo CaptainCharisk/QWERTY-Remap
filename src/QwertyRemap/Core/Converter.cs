@@ -196,8 +196,8 @@ public sealed class Converter
 
     public string Notation(MidiSong song, ConvertResult r, ConvertOptions o)
     {
-        var sep = o.Style == NotationStyle.Standard ? " " : "";
-        return string.Join(sep, Tokens(song, r, o).Select(t => t.Text));
+        // one space between every note/chord/rest for easy reading (both styles)
+        return string.Join(" ", Tokens(song, r, o).Select(t => t.Text));
     }
 
     /// <summary>The sheet as clickable tokens. Kind: Note (a note/chord), Slot (empty slot "-"), Bar ("|").</summary>
