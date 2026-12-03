@@ -1,0 +1,16 @@
+name: Tester feedback
+description: Tell us how the test went (see TESTING.md)
+labels: [feedback]
+body:
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Checklist results
+      description: Paste the checklist from TESTING.md with [x] / [ ] marked.
+    validations: { required: true }
+  - type: textarea
+    id: notes
+    attributes: { label: Anything confusing, slow or annoying? }
+  - type: input
+    id: keyboard
+    attributes: { label: Keyboard and Windows version }

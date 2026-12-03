@@ -1,0 +1,162 @@
+<Window x:Class="QwertyRemap.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:QwertyRemap"
+        Title="QWERTY-Remap" Width="1280" Height="760" MinWidth="1180" MinHeight="640"
+        FontFamily="Segoe UI" FontSize="13" Background="#F6F6F6">
+    <TabControl x:Name="Tabs" Margin="10" SelectionChanged="Tabs_SelectionChanged">
+
+        <!-- ============================== PLAY ============================== -->
+        <TabItem Header="Play">
+            <Grid Margin="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="StartBtn" Content="Start" Width="130" Height="40" FontSize="16" FontWeight="SemiBold" Click="StartBtn_Click"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="StatusText" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="LayoutText" Foreground="#666"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,0">
+                    <CheckBox x:Name="BlockCheck" Content="Disable every other key while running" IsChecked="True" VerticalAlignment="Center" Margin="0,0,24,0" Click="Setting_Changed"/>
+                    <TextBlock Text="Shift/Ctrl hold (ms)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="HoldBox" Width="50" Text="0" VerticalAlignment="Center" TextChanged="Setting_Changed"/>
+                    <TextBlock Text="raise it (try 15) if black keys sound like white keys" Foreground="#777" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+                <TextBlock x:Name="LastNoteText" Grid.Row="2" Margin="0,12,0,8" Foreground="#444" Text="Press Start, click into the Roblox window, and play. Pause (or the Stop button) gives you your keyboard back."/>
+                <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <local:KeyboardView x:Name="PlayKeys" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                </ScrollViewer>
+            </Grid>
+        </TabItem>
+
+        <!-- ============================== LAYOUT ============================== -->
+        <TabItem Header="Layout">
+            <Grid Margin="14">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <WrapPanel>
+                    <TextBlock Text="Layout:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="ProfileBox" Width="220" SelectionChanged="ProfileBox_SelectionChanged"/>
+                    <Button Content="Save" Click="Save_Click"/>
+                    <Button Content="Save as..." Click="SaveAs_Click"/>
+                    <Button Content="Delete" Click="Delete_Click"/>
+                    <Button Content="Import..." Click="Import_Click"/>
+                    <Button Content="Export..." Click="Export_Click"/>
+                    <Button Content="Reset to EK398 default" Click="Reset_Click"/>
+                </WrapPanel>
+                <Grid Grid.Row="1" Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <local:KeyboardView x:Name="EditKeys" HorizontalAlignment="Left"/>
+                            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#555" MaxWidth="640" HorizontalAlignment="Left"
+                                       Text="1. Click a note in the list (or click a key above to jump to its note).  2. Click 'Assign key', then press the physical key you want.  If another note already uses that key, the two notes swap keys.  Blue keys are white notes, dark keys are sharps, grey keys are unassigned, pale keys (Shift, Ctrl, Alt, Win) cannot be used."/>
+                            <TextBlock x:Name="LayoutInfo" Margin="0,8,0,0" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <DockPanel Grid.Column="1" Margin="12,0,0,0">
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="AssignBtn" Content="Assign key" Click="Assign_Click"/>
+                                <Button Content="Clear" Click="ClearKey_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="AssignMsg" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="#B45F00"/>
+                        </StackPanel>
+                        <ListView x:Name="NotesList" SelectionChanged="NotesList_SelectionChanged">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="Note" Width="60" DisplayMemberBinding="{Binding Name}"/>
+                                    <GridViewColumn Header="Your key" Width="90" DisplayMemberBinding="{Binding KeyText}"/>
+                                    <GridViewColumn Header="Roblox key" Width="90" DisplayMemberBinding="{Binding Roblox}"/>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </DockPanel>
+                </Grid>
+            </Grid>
+        </TabItem>
+
+        <!-- ============================== CONVERTER ============================== -->
+        <TabItem Header="MIDI converter">
+            <Grid Margin="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Open MIDI file..." Click="OpenMidi_Click"/>
+                    <TextBlock x:Name="MidiName" VerticalAlignment="Center" Foreground="#555" Text="No file loaded - the sheet uses the keys of your current layout."/>
+                </StackPanel>
+                <Grid Grid.Row="1" Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <ListBox x:Name="TrackList" Height="104">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Use, Mode=TwoWay}" Content="{Binding Text}" Click="ConvOption_Changed"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <WrapPanel Grid.Column="1" Margin="14,0,0,0">
+                        <StackPanel Margin="0,0,14,6">
+                            <TextBlock Text="Difficulty"/>
+                            <ComboBox x:Name="LevelBox" Width="230" SelectedIndex="3" SelectionChanged="ConvOption_Changed">
+                                <ComboBoxItem Content="1 - Melody only"/>
+                                <ComboBoxItem Content="2 - Easy (melody + bass)"/>
+                                <ComboBoxItem Content="3 - Comfortable (max 4 notes)"/>
+                                <ComboBoxItem Content="4 - Playable (no impossible chords)"/>
+                                <ComboBoxItem Content="5 - Full (every note)"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,6">
+                            <TextBlock Text="Transpose (semitones)"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="TransposeBox" Width="50" Text="0" Margin="0,0,6,0" TextChanged="ConvOption_Changed"/>
+                                <Button Content="Auto" Margin="0" Click="AutoTranspose_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,6">
+                            <TextBlock Text="Notation"/>
+                            <ComboBox x:Name="StyleBox" Width="170" SelectedIndex="0" SelectionChanged="ConvOption_Changed">
+                                <ComboBoxItem Content="Extended (timing slots)"/>
+                                <ComboBoxItem Content="Standard (spaces)"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,6">
+                            <TextBlock Text="Show"/>
+                            <ComboBox x:Name="LabelBox" Width="120" SelectedIndex="0" SelectionChanged="ConvOption_Changed">
+                                <ComboBoxItem Content="Keys"/>
+                                <ComboBoxItem Content="Note names"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <CheckBox x:Name="BarsCheck" Content="Bar lines |" VerticalAlignment="Bottom" Margin="0,0,0,10" Click="ConvOption_Changed"/>
+                    </WrapPanel>
+                </Grid>
+                <TextBlock x:Name="StatsText" Grid.Row="2" Margin="0,8,0,6" Foreground="#333"/>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,6">
+                    <Button Content="Copy sheet" Click="CopySheet_Click"/>
+                    <Button Content="Save .txt..." Click="SaveSheet_Click"/>
+                    <Button x:Name="PreviewBtn" Content="Play preview" Click="Preview_Click"/>
+                    <TextBlock Text="(uses the Windows MIDI synth; keys light up below)" Foreground="#777" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Grid Grid.Row="4">
+                    <Grid.RowDefinitions><RowDefinition Height="120"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <TextBox x:Name="SheetBox" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="False" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+                    <ScrollViewer Grid.Row="1" Margin="0,8,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <local:KeyboardView x:Name="PreviewKeys" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </TabItem>
+
+        <!-- ============================== HELP ============================== -->
+        <TabItem Header="Help">
+            <ScrollViewer Margin="14">
+                <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock FontSize="16" FontWeight="SemiBold" Text="How to use QWERTY-Remap"/>
+                    <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" x:Name="HelpText"/>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
+</Window>

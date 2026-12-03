@@ -1,0 +1,27 @@
+name: Bug report
+description: Something did not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: App version (release name you downloaded), placeholder: v0.1.0 }
+  - type: input
+    id: keyboard
+    attributes: { label: Keyboard (brand/model, laptop or desktop, with numpad?) }
+  - type: input
+    id: windows
+    attributes: { label: Windows version, placeholder: Windows 11 23H2 }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it go wrong?
+      options: [Starting/stopping, Keys not sent to Roblox, Wrong note played, Layout editor, MIDI converter, Preview sound, Other]
+  - type: textarea
+    id: extra
+    attributes: { label: Screenshots or the sheet text, if relevant }
