@@ -10,7 +10,7 @@ body:
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: App version (release name you downloaded), placeholder: v0.1.2 }
+    attributes: { label: App version (release name you downloaded), placeholder: v0.1.3 }
   - type: input
     id: keyboard
     attributes: { label: Keyboard (brand/model, laptop or desktop, with numpad?) }

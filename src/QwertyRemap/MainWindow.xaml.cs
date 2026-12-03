@@ -48,7 +48,7 @@ public partial class MainWindow : Window
     private string _sheet = "";
 
     // preview player
-    private readonly MidiOut _midi = new();
+    private readonly ToneSynth _midi = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(8) };
     private readonly Stopwatch _clock = new();
     private int _nextGroup;
@@ -491,7 +491,7 @@ public partial class MainWindow : Window
         if (_result == null || _result.Groups.Count == 0) return;
         if (_engine.Running) StopPlaying();
         StopPreview();
-        if (!_midi.Open()) { MessageBox.Show(this, "No MIDI output device is available - the keys will still light up."); }
+        if (!_midi.Open()) { MessageBox.Show(this, "No audio output device is available - the keys will still light up."); }
         _speed = SpeedBox.SelectedItem is ComboBoxItem it && double.TryParse(((string)it.Content).TrimEnd('%'), out var pct) ? pct / 100 : 1;
         _nextGroup = Math.Clamp(fromGroup, 0, _result.Groups.Count - 1); _lit.Clear();
         _offset = _result.Groups[_nextGroup].Sec - 0.4;
@@ -526,7 +526,7 @@ public partial class MainWindow : Window
             foreach (int n in grp.Notes)
             {
                 SetLit(n, true);
-                _midi.NoteOn(n);
+                _midi.NoteOn(n, grp.Duration);
                 _lit.Add((grp.Sec + Math.Max(0.12, Math.Min(grp.Duration, 1.5)), n));
             }
         }
@@ -534,7 +534,6 @@ public partial class MainWindow : Window
         {
             if (_lit[i].Until > t) continue;
             int n = _lit[i].Note; _lit.RemoveAt(i);
-            _midi.NoteOff(n);
             if (!_lit.Any(l => l.Note == n)) SetLit(n, false);
         }
         if (_nextGroup >= g.Count && _lit.Count == 0) StopPreview();

@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.1.3
+- MIDI converter preview now uses the same piano sound as the web converter (a small built-in synth) instead of the Windows MIDI synth. Every note is its own voice, so repeated notes (i-i-i, .-.-.) no longer cut each other off.
+
 ## v0.1.2
 - New built-in preset layout **Piano flow (preset)**, listed next to EK398. White notes run low to high, left to right, along the number row, the A row and the Z row (numpad included); every sharp sits on a row above, near the gap between its two white keys. The sharps of the highest octaves use leftover keys (Tab, Space, arrows, numpad 0 and the dot, some F-keys), because the keyboard has no free row above the Z row.
 

@@ -86,7 +86,7 @@ Open the **MIDI converter** tab. The sheet uses the keys **of the layout you hav
 4. **Transpose** shifts the song in semitones; **Auto** picks a shift that fits the 88 notes. **Notation** and **Show** change how the sheet is written (see below). **Bar lines** adds `|`.
 5. The line under the options shows how many notes were kept, how many chords are *strained* or *impossible*, and a difficulty score.
 6. **Copy sheet** copies the whole sheet as a single line. **Save .txt** saves it.
-7. **Play preview** plays the song through the Windows MIDI synth at the chosen **Speed**. The sheet works as a guide: the **current token is highlighted green** and scrolls into view, the piano and keyboard pictures light up the keys to press, **amber** tokens are strained chords and **red** ones are impossible. **Click any token** to start from there.
+7. **Play preview** plays the song with a built-in piano sound at the chosen **Speed**. The sheet works as a guide: the **current token is highlighted green** and scrolls into view, the piano and keyboard pictures light up the keys to press, **amber** tokens are strained chords and **red** ones are impossible. **Click any token** to start from there.
 
 ### How to read the sheet
 
@@ -118,7 +118,7 @@ The app translates your key into what Roblox expects:
 | A numpad key plays the wrong note / nothing | The app identifies keys by their physical position, so NumLock on or off should not matter. If it does, please report it with your keyboard model. |
 | I'm stuck and can't type | Press **Pause**. If the app is frozen, **Ctrl+Alt+Del → Task Manager → end QWERTY-Remap**. The keyboard hook is removed automatically when the program ends. |
 | My keyboard has no numpad / different keys | Assign notes to the keys you do have in the Layout tab, or use a layout exported by a friend. |
-| No sound in preview | Preview uses the Windows built-in MIDI synth. The keys still light up if no synth is available. |
+| No sound in preview | Preview plays through your default audio output device. Check the Windows volume mixer; the keys still light up without sound. |
 | Some keys never register when pressing many at once | Cheap keyboards can only report a limited number of simultaneous keys ("ghosting"). This is a hardware limit. |
 
 ## Building from source
@@ -135,7 +135,7 @@ Single-file release build (what GitHub Actions does):
 dotnet publish src/QwertyRemap/QwertyRemap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-To publish a release: push a tag such as `v0.1.2` (keep it equal to `<Version>` in the csproj); the workflow in `.github/workflows/build.yml` builds the exe and attaches `QWERTY-Remap-win-x64.zip` to a GitHub Release.
+To publish a release: push a tag such as `v0.1.3` (keep it equal to `<Version>` in the csproj); the workflow in `.github/workflows/build.yml` builds the exe and attaches `QWERTY-Remap-win-x64.zip` to a GitHub Release.
 
 ## How it works
 
