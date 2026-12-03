@@ -22,6 +22,19 @@ public sealed class Layout
         return l;
     }
     public const string DefaultName = "EK398 (default)";
+    public const string PianoFlowName = "Piano flow (preset)";
+
+    /// <summary>Built-in layouts that cannot be overwritten or deleted.</summary>
+    public static readonly string[] BuiltInNames = { DefaultName, PianoFlowName };
+    public static bool IsBuiltIn(string name) => Array.IndexOf(BuiltInNames, name) >= 0;
+
+    /// <summary>White notes run low-to-high along the number, A and Z rows; sharps sit on the rows above (see tools/gen_pianoflow.py).</summary>
+    public static Layout PianoFlow()
+    {
+        var l = new Layout { Name = PianoFlowName };
+        foreach (var (note, key) in PianoFlowLayout.Notes) l.Notes[note] = key;
+        return l;
+    }
 
     public Layout Clone() => new() { Name = Name, Notes = new Dictionary<int, string>(Notes) };
 

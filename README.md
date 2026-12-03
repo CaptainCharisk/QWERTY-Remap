@@ -60,6 +60,11 @@ Open the **Layout** tab.
 | 5 | The 88 notes. *Your key* is the key you press; *Roblox key* is what the app sends to Roblox for that note. |
 | 6 | **Assign key** — select a note (in the list or on the piano), click Assign key, then press the physical key you want. If that key already played another note, the two notes **swap**, so you never end up with a duplicate. **Clear** removes a note's key. |
 
+**Built-in layouts** (pick them in the Layout box; they cannot be overwritten, use *Save as…* to make your own copy):
+
+- **EK398 (default)** - tuned by computer search so common songs stay comfortable for two hands.
+- **Piano flow (preset)** - laid out like a piano: white notes run low to high, left to right, along the number row, A row and Z row (numpad included), and sharps sit on a row above. Easier to learn by eye, but chords are generally harder to reach than with EK398.
+
 Your layouts are saved in `%AppData%\QWERTY-Remap`.
 
 Tip: keys on a laptop may need **Fn-lock** switched so F1–F12 act as plain F-keys (not volume/brightness). If an F-key does not register, try this first.
@@ -130,7 +135,7 @@ Single-file release build (what GitHub Actions does):
 dotnet publish src/QwertyRemap/QwertyRemap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-To publish a release: push a tag such as `v0.1.1` (keep it equal to `<Version>` in the csproj); the workflow in `.github/workflows/build.yml` builds the exe and attaches `QWERTY-Remap-win-x64.zip` to a GitHub Release.
+To publish a release: push a tag such as `v0.1.2` (keep it equal to `<Version>` in the csproj); the workflow in `.github/workflows/build.yml` builds the exe and attaches `QWERTY-Remap-win-x64.zip` to a GitHub Release.
 
 ## How it works
 

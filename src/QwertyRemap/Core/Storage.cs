@@ -38,28 +38,29 @@ public static class Storage
 
     public static List<string> ProfileNames()
     {
-        var names = new List<string> { Layout.DefaultName };
+        var names = new List<string>(Layout.BuiltInNames);
         if (Directory.Exists(ProfileDir))
             foreach (var f in Directory.GetFiles(ProfileDir, "*.json").OrderBy(f => f))
-                try { var n = Layout.FromJson(File.ReadAllText(f)).Name; if (n != Layout.DefaultName && !names.Contains(n)) names.Add(n); } catch { }
+                try { var n = Layout.FromJson(File.ReadAllText(f)).Name; if (!Layout.IsBuiltIn(n) && !names.Contains(n)) names.Add(n); } catch { }
         return names;
     }
 
     public static Layout LoadProfile(string name)
     {
+        if (name == Layout.PianoFlowName) return Layout.PianoFlow();
         if (name == Layout.DefaultName || !File.Exists(PathOf(name))) return Layout.Default();
         try { return Layout.FromJson(File.ReadAllText(PathOf(name))); } catch { return Layout.Default(); }
     }
 
     public static void SaveProfile(Layout l)
     {
-        if (l.Name == Layout.DefaultName) throw new InvalidOperationException("The built-in default cannot be overwritten - save under another name.");
+        if (Layout.IsBuiltIn(l.Name)) throw new InvalidOperationException("A built-in layout cannot be overwritten - save under another name.");
         Directory.CreateDirectory(ProfileDir);
         File.WriteAllText(PathOf(l.Name), l.ToJson());
     }
 
     public static void DeleteProfile(string name)
     {
-        if (name != Layout.DefaultName && File.Exists(PathOf(name))) File.Delete(PathOf(name));
+        if (!Layout.IsBuiltIn(name) && File.Exists(PathOf(name))) File.Delete(PathOf(name));
     }
 }

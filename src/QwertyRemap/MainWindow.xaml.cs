@@ -231,17 +231,17 @@ public partial class MainWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (_layout.Name == Layout.DefaultName) { SaveAs_Click(sender, e); return; }
+        if (Layout.IsBuiltIn(_layout.Name)) { SaveAs_Click(sender, e); return; }
         try { Storage.SaveProfile(_layout); _dirty = false; RefreshLayoutViews(); AssignMsg.Text = "Saved."; }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "QWERTY-Remap"); }
     }
 
     private void SaveAs_Click(object sender, RoutedEventArgs e)
     {
-        string? name = Prompt.Ask(this, "Name for this layout:", _layout.Name == Layout.DefaultName ? "My layout" : _layout.Name);
+        string? name = Prompt.Ask(this, "Name for this layout:", Layout.IsBuiltIn(_layout.Name) ? "My layout" : _layout.Name);
         if (string.IsNullOrWhiteSpace(name)) return;
         name = name.Trim();
-        if (name == Layout.DefaultName) { MessageBox.Show(this, "That name is reserved for the built-in layout."); return; }
+        if (Layout.IsBuiltIn(name)) { MessageBox.Show(this, "That name is reserved for a built-in layout."); return; }
         _layout.Name = name;
         try { Storage.SaveProfile(_layout); } catch (Exception ex) { MessageBox.Show(this, ex.Message, "QWERTY-Remap"); return; }
         _dirty = false;
@@ -251,7 +251,7 @@ public partial class MainWindow : Window
 
     private void Delete_Click(object sender, RoutedEventArgs e)
     {
-        if (_layout.Name == Layout.DefaultName) { MessageBox.Show(this, "The built-in default cannot be deleted."); return; }
+        if (Layout.IsBuiltIn(_layout.Name)) { MessageBox.Show(this, "Built-in layouts cannot be deleted."); return; }
         if (MessageBox.Show(this, $"Delete the saved layout '{_layout.Name}'?", "QWERTY-Remap", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         Storage.DeleteProfile(_layout.Name);
         LoadProfileList(Layout.DefaultName);
@@ -264,7 +264,7 @@ public partial class MainWindow : Window
         try
         {
             var l = Layout.FromJson(File.ReadAllText(dlg.FileName));
-            if (l.Name == Layout.DefaultName) l.Name = "Imported";
+            if (Layout.IsBuiltIn(l.Name)) l.Name += " (imported)";
             Storage.SaveProfile(l);
             LoadProfileList(l.Name);
             AssignMsg.Text = $"Imported '{l.Name}' ({l.Notes.Count} notes).";

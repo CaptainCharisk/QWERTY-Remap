@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.1.2
+- New built-in preset layout **Piano flow (preset)**, listed next to EK398. White notes run low to high, left to right, along the number row, the A row and the Z row (numpad included); every sharp sits on a row above, near the gap between its two white keys. The sharps of the highest octaves use leftover keys (Tab, Space, arrows, numpad 0 and the dot, some F-keys), because the keyboard has no free row above the Z row.
+
 ## v0.1.1
 - MIDI converter: the sheet is now clickable tokens. The current token is highlighted while the preview plays, strained chords are amber, impossible chords red; click a token to start from there. Added a preview Speed setting.
 - New 88-key piano view (A0-C8) on the Layout, Play and MIDI converter tabs, showing the computer key on every piano key; click a piano key to select its note.
